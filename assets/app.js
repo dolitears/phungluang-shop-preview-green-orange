@@ -216,3 +216,43 @@
     $('#profile-form').addEventListener('submit', event => { event.preventDefault(); if (!event.currentTarget.reportValidity()) return; $('.account-sidebar>strong').textContent = event.currentTarget.elements.name.value; $('.account-sidebar>span').textContent = event.currentTarget.elements.email.value; toast('แสดงข้อมูลที่แก้ไขแล้ว เฉพาะการเปิดหน้านี้'); });
   }
 })();
+
+/* Catalogue search and category controls for the static customer application. */
+(() => {
+  const input = document.querySelector('#shop-search');
+  const form = document.querySelector('.shop-search');
+  const cards = [...document.querySelectorAll('[data-product]')];
+  if (!cards.length) return;
+  const params = new URLSearchParams(location.search);
+  let category = ['plant', 'wood', 'bundle'].includes(params.get('category')) ? params.get('category') : 'all';
+  const labels = { all: 'สินค้าทั้งหมด', plant: 'ฮอร์โมนพืช', wood: 'น้ำส้มควันไม้', bundle: 'ชุดสินค้า' };
+  input.value = params.get('q') || '';
+  const buttons = [...document.querySelectorAll('[data-filter]')];
+  function render() {
+    const query = input.value.trim().toLocaleLowerCase('th');
+    let count = 0;
+    cards.forEach(card => {
+      const match = (category === 'all' || card.dataset.category === category) && card.dataset.name.toLocaleLowerCase('th').includes(query);
+      card.hidden = !match;
+      if (match) count++;
+    });
+    buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.filter === category)));
+    document.querySelector('#catalog-title').textContent = query ? 'ผลการค้นหา' : labels[category];
+    document.querySelector('#search-status').textContent = `${count} รายการ`;
+    document.querySelector('.search-empty').hidden = count > 0;
+  }
+  input.addEventListener('input', render);
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    render();
+    document.querySelector('#products').scrollIntoView({ behavior: 'instant', block: 'start' });
+  });
+  buttons.forEach(button => button.addEventListener('click', () => {
+    category = button.dataset.filter;
+    render();
+  }));
+  document.querySelector('#reset-search').addEventListener('click', () => {
+    category = 'all'; input.value = ''; render(); input.focus({ preventScroll: true });
+  });
+  render();
+})();
